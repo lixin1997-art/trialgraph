@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TrialGraph — Clinical Trials, Connected</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%AC%A1%3C/text%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="TrialGraph explores 400 simulated clinical trials (synthetic demo data) as a knowledge graph. Trials, conditions, interventions and sponsors, connected — running entirely in your browser on Neo4j Relate, an embedded graph database."
+    />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">⬡</span>
+        <div>
+          <h1>TrialGraph</h1>
+          <p class="tagline">Clinical trials, connected.</p>
+        </div>
+      </div>
+      <div class="stats" id="stats">
+        <span class="stat"><b id="stat-trials">…</b> trials</span>
+        <span class="stat"><b id="stat-conditions">…</b> conditions</span>
+        <span class="stat"><b id="stat-interventions">…</b> interventions</span>
+        <span class="stat"><b id="stat-sponsors">…</b> sponsors</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p>
+          Every clinical trial is a bundle of relationships: a trial
+          <em>studies</em> conditions, <em>tests</em> interventions, and is
+          <em>sponsored by</em> an organisation. TrialGraph loads
+          <strong>400 simulated trials (synthetic demo data)</strong> into
+          <strong>Neo4j Relate</strong> — an embedded graph database that runs
+          entirely in this page via WebAssembly, no server — and lets you
+          explore those connections. Find trials that share a drug, see which
+          interventions cross from one disease to another, and run your own
+          Cypher queries against the live graph.
+        </p>
+        <p class="statusline" id="statusline">Loading graph engine…</p>
+      </section>
+
+      <section class="controls" aria-label="Explore controls">
+        <div class="control-block">
+          <label for="search">Search</label>
+          <input
+            id="search"
+            type="search"
+            placeholder="Trial title, NCT id, drug or sponsor…"
+            autocomplete="off"
+          />
+          <div id="search-results" class="search-results" hidden></div>
+        </div>
+        <div class="control-block">
+          <label>Condition</label>
+          <div class="chips" id="condition-chips"></div>
+        </div>
+        <div class="control-block">
+          <label for="phase-filter">Phase</label>
+          <select id="phase-filter">
+            <option value="">All phases</option>
+            <option>Phase 1</option>
+            <option>Phase 1/2</option>
+            <option>Phase 2</option>
+            <option>Phase 2/3</option>
+            <option>Phase 3</option>
+            <option>Phase 4</option>
+            <option>Not Applicable</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <div class="card graph-card">
+          <div class="card-head">
+            <h2 id="graph-title">Type 2 Diabetes — neighbourhood</h2>
+            <span class="hint">Drag nodes · scroll to zoom · click a node for details</span>
+          </div>
+          <svg id="graph" role="img" aria-label="Knowledge graph visualisation"></svg>
+          <div class="legend" id="legend"></div>
+        </div>
+
+        <aside class="card detail-card" id="detail" aria-live="polite">
+          <h2>Details</h2>
+          <p class="muted">Click any node in the graph or a trial below.</p>
+        </aside>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 id="list-title">Trials — Type 2 Diabetes</h2>
+          <span class="hint" id="list-count"></span>
+        </div>
+        <div class="table-wrap">
+          <table id="trial-table">
+            <thead>
+              <tr>
+                <th>NCT ID</th>
+                <th>Title</th>
+                <th>Phase</th>
+                <th>Status</th>
+                <th>Sponsor</th>
+                <th>Interventions</th>
+              </tr>
+            </thead>
+            <tbody id="trial-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Query the graph yourself — Cypher console</h2>
+          <span class="hint">Runs live against the embedded Relate database in this page</span>
+        </div>
+        <p class="muted">
+          Relate speaks Cypher. Try an example, or write your own single
+          statement. Nothing leaves your browser.
+        </p>
+        <div class="examples" id="examples"></div>
+        <textarea
+          id="cypher-input"
+          rows="3"
+          spellcheck="false"
+        >MATCH (t:Trial)-[:TESTS]->(i:Intervention) RETURN i.name AS intervention, count(t) AS trials ORDER BY trials DESC LIMIT 10</textarea>
+        <div class="row">
+          <button id="run-cypher" type="button">Run query</button>
+          <span class="hint" id="cypher-meta"></span>
+        </div>
+        <div class="table-wrap">
+          <table id="cypher-table">
+            <thead id="cypher-head"></thead>
+            <tbody id="cypher-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card about">
+        <h2>How it works</h2>
+        <ul>
+          <li>
+            <strong>Data:</strong> 400 simulated trials across 8
+            conditions, generated locally as synthetic demo data on
+            2026-12-07 (see
+            <code>scripts/generate_mock_data.py</code>). Every trial,
+            sponsor, drug and NCT ID is fictional. Each trial links to its
+            conditions, interventions, sponsor and countries.
+          </li>
+          <li>
+            <strong>Graph:</strong> the dataset is seeded into
+            <a href="https://github.com/relatedb/relate">Relate</a>, Neo4j's
+            open-source embedded graph database, compiled to WebAssembly
+            (<code>@relate/relate-wasm</code>). All queries on this page —
+            the stats above, the graph, the lists and the console — are live
+            Cypher executed in your browser. There is no server and no
+            account.
+          </li>
+          <li>
+            <strong>Why a graph:</strong> “which trials test the same drug?”
+            and “which drugs are tried across different diseases?” are
+            relationship questions. In a graph they are one traversal; in
+            tables they are joins across every row.
+          </li>
+          <li>
+            <strong>Reproducibility:</strong> the mock-data generator
+            script, seed data and full source are in the
+            <a href="https://github.com/lixin1997-art/trialgraph">public repository</a>.
+            Run it locally with <code>npm install &amp;&amp; npm run dev</code>.
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      TrialGraph — built for the
+      <a href="https://relate.devpost.com/">Relate by Neo4j Hackathon</a>.
+      Data: fully synthetic mock data generated for demonstration; no real
+      trials, drugs or organisations. This tool is for exploration only and
+      is not medical advice.
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
